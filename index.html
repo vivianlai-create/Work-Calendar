@@ -702,19 +702,57 @@
     { id: 'memo-1', title: '會議大綱', content: '與團隊確認串接細節。', x: 50, y: 50, w: 260, h: 180, bgColor: '#fffef2', textColor: '#5d4037' }
   ];
 
+  // 台灣國定假日資料與 2026 / 2027 精準預設表
   let TAIWAN_HOLIDAYS = {};
+  let apiFetchedHolidays = {};
+
+  const PRESET_HOLIDAYS_BY_YEAR = {
+    2026: {
+      "2026-01": { 1: "元旦" },
+      "2026-02": { 14: "春節連假", 15: "春節連假", 16: "除夕", 17: "春節", 18: "春節", 19: "春節", 20: "春節(補假)", 21: "春節連假", 22: "春節連假", 27: "228連假(補假)", 28: "和平紀念日" },
+      "2026-03": { 1: "228連假" },
+      "2026-04": { 3: "兒童節(補假)", 4: "兒童節", 5: "清明節", 6: "清明節(補假)" },
+      "2026-05": { 1: "勞動節", 2: "勞動連假", 3: "勞動連假" },
+      "2026-06": { 19: "端午節", 20: "端午連假", 21: "端午連假" },
+      "2026-09": { 25: "中秋節", 26: "中秋連假", 27: "中秋連假", 28: "教師節" },
+      "2026-10": { 9: "國慶連假(補假)", 10: "雙十國慶", 11: "國慶連假", 24: "光復連假", 25: "光復節", 26: "國慶連假(補假)" },
+      "2026-12": { 25: "行憲紀念日", 26: "聖誕連假", 27: "聖誕連假" }
+    },
+    2027: {
+      "2027-01": { 1: "元旦", 2: "元旦連假", 3: "元旦連假" },
+      "2027-02": { 4: "小年夜", 5: "除夕", 6: "春節", 7: "春節", 8: "春節", 9: "春節(補假)", 10: "春節(補假)", 27: "228連假", 28: "和平紀念日" },
+      "2027-03": { 1: "和平紀念日(補假)" },
+      "2027-04": { 3: "清明連假", 4: "兒童節", 5: "清明節", 6: "兒童節(補假)", 30: "勞動節(補假)" },
+      "2027-05": { 1: "勞動節", 2: "勞動連假" },
+      "2027-06": { 9: "端午節" },
+      "2027-09": { 15: "中秋節", 28: "教師節" },
+      "2027-10": { 9: "國慶連假", 10: "雙十國慶", 11: "國慶連假(補假)", 23: "光復連假", 24: "光復連假", 25: "臺灣光復節" },
+      "2027-12": { 24: "行憲紀念日(補假)", 25: "行憲紀念日", 26: "行憲連假", 31: "元旦(補假)" }
+    }
+  };
+
   function initializeDefaultHolidays(year) {
-    TAIWAN_HOLIDAYS = {
-      [`${year}-01`]: { 1: "元旦" },
-      [`${year}-02`]: { 14: "春節連假", 15: "春節連假", 16: "除夕", 17: "春節", 18: "春節", 19: "春節", 20: "春節(補假)", 21: "春節連假", 22: "春節連假", 27: "228連假(補假)", 28: "和平紀念日" },
-      [`${year}-03`]: { 1: "228連假" },
-      [`${year}-04`]: { 3: "兒童節(補假)", 4: "兒童節", 5: "清明節", 6: "清明節(補假)" },
-      [`${year}-05`]: { 1: "勞動節", 2: "勞動連假", 3: "勞動連假" },
-      [`${year}-06`]: { 19: "端午節", 20: "端午連假", 21: "端午連假" },
-      [`${year}-09`]: { 25: "中秋節", 26: "中秋連假", 27: "中秋連假", 28: "教師節" },
-      [`${year}-10`]: { 9: "國慶連假(補假)", 10: "雙十國慶", 11: "國慶連假", 24: "光復連假", 25: "光復節", 26: "國慶連假(補假)" },
-      [`${year}-12`]: { 25: "行憲紀念日", 26: "聖誕連假", 27: "聖誕連假" }
-    };
+    if (PRESET_HOLIDAYS_BY_YEAR[year]) {
+      TAIWAN_HOLIDAYS = JSON.parse(JSON.stringify(PRESET_HOLIDAYS_BY_YEAR[year]));
+    } else {
+      // 針對尚未建立預設的更遠年份，僅帶入固定國曆節日避免農曆錯置
+      TAIWAN_HOLIDAYS = {
+        [`${year}-01`]: { 1: "元旦" },
+        [`${year}-02`]: { 28: "和平紀念日" },
+        [`${year}-04`]: { 4: "兒童節", 5: "清明節" },
+        [`${year}-05`]: { 1: "勞動節" },
+        [`${year}-09`]: { 28: "教師節" },
+        [`${year}-10`]: { 10: "雙十國慶", 25: "臺灣光復節" },
+        [`${year}-12`]: { 25: "行憲紀念日" }
+      };
+    }
+
+    // 若雲端 API 有抓到該年度的資料，則優先以該年度最新 API 資料覆蓋更新
+    Object.keys(apiFetchedHolidays).forEach(ym => {
+      if (ym.startsWith(`${year}-`)) {
+        TAIWAN_HOLIDAYS[ym] = apiFetchedHolidays[ym];
+      }
+    });
   }
 
   const initialYear = REAL_CURRENT_YEAR >= 2026 ? REAL_CURRENT_YEAR : 2026;
@@ -837,11 +875,15 @@
             const yearMonth = `${parts[0]}-${parts[1]}`;
             const dayNum = parseInt(parts[2], 10);
             if (!tempHolidays[yearMonth]) tempHolidays[yearMonth] = {};
-            tempHolidays[yearMonth][dayNum] = item.holidayCategory || "放假日";
+            if (item.description || (item.holidayCategory && item.holidayCategory !== "星期六、星期日")) {
+              tempHolidays[yearMonth][dayNum] = item.description || item.holidayCategory;
+            }
           }
         }
       });
-      TAIWAN_HOLIDAYS = Object.assign({}, TAIWAN_HOLIDAYS, tempHolidays);
+      apiFetchedHolidays = tempHolidays;
+      const [year] = state.calendarMonth.split('-').map(Number);
+      initializeDefaultHolidays(year);
       renderCalendar();
     } catch (e) {
       console.warn("⚠️ 自動取得行政院放假資訊失敗，採用本地預設節假日。", e);
