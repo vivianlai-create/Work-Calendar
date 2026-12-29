@@ -59,7 +59,7 @@
     select, input, button, textarea { font-family: inherit; }
     select, input[type="text"], input[type="date"], input[type="color"], input[type="number"], textarea { padding: 6px 10px; font-size: 14px; border-radius: 4px; border: 1px solid #ccc; }
 
-    /* 控制列 */
+    /* 控制列：完全還原原始尺寸與視覺 */
     .control-bar { display: flex; justify-content: space-between; align-items: center; gap: 15px; margin-bottom: 20px; background-color: #fff; padding: 12px 18px; border-radius: 6px; border: 1px solid #e0e0e0; flex-wrap: wrap; }
     .control-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     
@@ -190,7 +190,7 @@
     .badge-undone { background-color: #f8d7da; color: #721c24; }
     .badge-none { background-color: #e2e3e5; color: #383d41; }
 
-    /* 便條紙看板 */
+    /* 便條紙看板：完全還原原始 950px 高度、邊框、縮放與拖曳 CSS */
     .scratchpad-board {
       position: relative;
       width: 100%;
@@ -327,6 +327,21 @@
       -webkit-user-select: none;
       font-weight: normal;
     }
+
+    .global-list-container {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .global-list-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      border-radius: 6px;
+      background-color: #fafafa;
+      border: 1px solid #eee;
+    }
   </style>
 </head>
 <body>
@@ -351,9 +366,12 @@
     <button class="tab-btn" id="btn-tab-calendar" onclick="switchTab('tab-calendar', this)">📅 工作行事曆</button>
     <button class="tab-btn" id="btn-tab-yearly-goals" onclick="switchTab('tab-yearly-goals', this)">🎯 年度目標</button>
     <button class="tab-btn" id="btn-tab-scratchpad" onclick="switchTab('tab-scratchpad', this)">📌 隨手便條紙</button>
+    <button class="tab-btn" id="btn-tab-achievements" onclick="switchTab('tab-achievements', this)">🏆 成就與感悟</button>
+    <button class="tab-btn" id="btn-tab-errors" onclick="switchTab('tab-errors', this)">❌ 錯誤事項 / 待檢討改善</button>
     <button class="tab-btn" id="btn-tab-theme" onclick="switchTab('tab-theme', this)">🎨 儀表板主題配色</button>
   </div>
 
+  <!-- 完全還原：原始 control-bar 結構與按鈕尺寸 -->
   <div class="control-bar" id="month-control-bar">
     <!-- Checklist 獨立月份切換控制區 -->
     <div class="control-group">
@@ -543,7 +561,7 @@
           <div id="memo-items-container" style="min-height: 80px; max-height: 140px; overflow-y: auto;"></div>
         </div>
 
-        <div class="card" style="margin-bottom: 100px;">
+        <div class="card">
           <div class="card-title"><span>📌 共享與特殊事項</span></div>
           <form class="add-item-form" onsubmit="addSharedItem(event)" style="margin-bottom: 15px; display: flex; flex-direction: column; gap: 8px;">
             <div style="display: flex; gap: 8px;">
@@ -553,6 +571,30 @@
             <button type="submit" class="btn btn-success" style="width: 100%;">新增共享事項</button>
           </form>
           <div id="shared-items-container" style="min-height: 80px; max-height: 120px; overflow-y: auto;"></div>
+        </div>
+
+        <div class="card" style="border: 1px solid #2ecc71;">
+          <div class="card-title" style="color: #2ecc71;"><span>🏆 成就與感悟</span></div>
+          <form class="add-item-form" onsubmit="addAchievementItem(event)" style="margin-bottom: 15px; display: flex; flex-direction: column; gap: 8px;">
+            <div style="display: flex; gap: 8px;">
+              <input type="date" id="new-achievement-date" required>
+              <input type="text" id="new-achievement-input" style="flex-grow: 1;" required>
+            </div>
+            <button type="submit" class="btn" style="width: 100%; background-color: #2ecc71;">新增成就與感悟</button>
+          </form>
+          <div id="achievement-items-container" style="min-height: 80px; max-height: 120px; overflow-y: auto;"></div>
+        </div>
+
+        <div class="card" style="margin-bottom: 100px;">
+          <div class="card-title"><span>❌ 錯誤事項 / 待檢討改善</span></div>
+          <form class="add-item-form" onsubmit="addErrorItem(event)" style="margin-bottom: 15px; display: flex; flex-direction: column; gap: 8px;">
+            <div style="display: flex; gap: 8px;">
+              <input type="date" id="new-error-date" required>
+              <input type="text" id="new-error-input" style="flex-grow: 1;" required>
+            </div>
+            <button type="submit" class="btn btn-danger" style="width: 100%;">新增錯誤記錄</button>
+          </form>
+          <div id="error-items-container" style="min-height: 80px; max-height: 120px; overflow-y: auto;"></div>
         </div>
 
         <!-- 批量清除與大筆移動資源籃 (懸浮視窗) -->
@@ -587,7 +629,7 @@
     </div>
   </div>
 
-  <!-- 隨手便條紙看板區 -->
+  <!-- 隨手便條紙看板區：完全還原原始 HTML 與設定 -->
   <div id="tab-scratchpad" class="tab-content">
     <div class="card">
       <div class="card-title">
@@ -595,6 +637,36 @@
         <button class="btn btn-success" onclick="addNewMemoCard()">＋新增便貼紙</button>
       </div>
       <div id="scratchpad-board" class="scratchpad-board"></div>
+    </div>
+  </div>
+
+  <!-- 獨立分頁：成就與感悟 (跨月份全局自動匯整) -->
+  <div id="tab-achievements" class="tab-content">
+    <div class="card" style="border: 1px solid #2ecc71;">
+      <div class="card-title" style="color: #2ecc71;">
+        <span>🏆 個人成就與心得感悟全記錄 (跨月份全局自動彙整)</span>
+      </div>
+      <form onsubmit="addGlobalAchievementItem(event)" style="display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap;">
+        <input type="date" id="global-achievement-date" required style="width: 160px;">
+        <input type="text" id="global-achievement-input" placeholder="在此紀錄新的成就或心得感悟..." required style="flex-grow: 1;">
+        <button type="submit" class="btn" style="background-color: #2ecc71;">🚀 記錄成就</button>
+      </form>
+      <div id="global-achievements-list" class="global-list-container"></div>
+    </div>
+  </div>
+
+  <!-- 獨立分頁：錯誤事項 / 待檢討改善 (跨月份全局自動匯整) -->
+  <div id="tab-errors" class="tab-content">
+    <div class="card" style="border: 1px solid #e74c3c;">
+      <div class="card-title" style="color: #e74c3c;">
+        <span>❌ 錯誤經驗與改進建議全記錄 (跨月份全局自動彙整)</span>
+      </div>
+      <form onsubmit="addGlobalErrorItem(event)" style="display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap;">
+        <input type="date" id="global-error-date" required style="width: 160px;">
+        <input type="text" id="global-error-input" placeholder="在此紀錄錯誤經驗或改進點..." required style="flex-grow: 1;">
+        <button type="submit" class="btn btn-danger">📝 記錄錯誤改進</button>
+      </form>
+      <div id="global-errors-list" class="global-list-container"></div>
     </div>
   </div>
 
@@ -625,6 +697,7 @@
   let collapsedCategories = {};
   let isTemplateTableExpanded = false; 
   
+  // 完全還原原始便條紙預設資料
   let scratchpadCards = [
     { id: 'memo-1', title: '會議大綱', content: '與團隊確認串接細節。', x: 50, y: 50, w: 260, h: 180, bgColor: '#fffef2', textColor: '#5d4037' }
   ];
@@ -662,6 +735,7 @@
     if (PRESET_HOLIDAYS_BY_YEAR[year]) {
       TAIWAN_HOLIDAYS = JSON.parse(JSON.stringify(PRESET_HOLIDAYS_BY_YEAR[year]));
     } else {
+      // 針對尚未建立預設的更遠年份，僅帶入固定國曆節日避免農曆錯置
       TAIWAN_HOLIDAYS = {
         [`${year}-01`]: { 1: "元旦" },
         [`${year}-02`]: { 28: "和平紀念日" },
@@ -692,9 +766,11 @@
     events: {}, 
     importantItems: {},
     memoItems: {},
-    stoppedImportantItems: {}, // 記錄從哪個月份開始不再遞延的重要事項
-    stoppedMemoItems: {},      // 記錄從哪個月份開始不再遞延的備忘錄
+    stoppedImportantItems: {}, // 新增：記錄從哪個月份開始不再遞延的重要事項
+    stoppedMemoItems: {},      // 新增：記錄從哪個月份開始不再遞延的備忘錄
     sharedItems: {},
+    achievementItems: {}, 
+    errorItems: {},
     yearlyGoals: "" 
   };
 
@@ -840,6 +916,8 @@
         if (!state.stoppedImportantItems) state.stoppedImportantItems = {};
         if (!state.stoppedMemoItems) state.stoppedMemoItems = {};
         if (!state.sharedItems) state.sharedItems = {};
+        if (!state.achievementItems) state.achievementItems = {}; 
+        if (!state.errorItems) state.errorItems = {}; 
         if (state.yearlyGoals === undefined) state.yearlyGoals = ""; 
         
         if (decodedData.headerData) {
@@ -865,6 +943,8 @@
         switchCalendarMonth();
         renderScratchpadCards();
         renderYearlyGoals(); 
+        renderGlobalAchievements();
+        renderGlobalErrors();
         alert("🎉 備份資料已 100% 成功匯入還原！");
       } catch (err) { alert("❌ 匯入失敗！"); }
     };
@@ -940,6 +1020,8 @@
         if (!state.stoppedImportantItems) state.stoppedImportantItems = {};
         if (!state.stoppedMemoItems) state.stoppedMemoItems = {};
         if (!state.sharedItems) state.sharedItems = {};
+        if (!state.achievementItems) state.achievementItems = {}; 
+        if (!state.errorItems) state.errorItems = {}; 
         if (state.yearlyGoals === undefined) state.yearlyGoals = ""; 
       } else {
         const initKey = `${initialYear}-${initialMonth.toString().padStart(2, '0')}`;
@@ -1036,6 +1118,8 @@
     document.getElementById('new-important-date').value = defaultDateVal; 
     document.getElementById('new-memo-date').value = defaultDateVal; 
     document.getElementById('new-shared-date').value = defaultDateVal; 
+    document.getElementById('new-achievement-date').value = defaultDateVal; 
+    document.getElementById('new-error-date').value = defaultDateVal;
     
     const [year] = state.calendarMonth.split('-').map(Number);
     initializeDefaultHolidays(year);
@@ -1046,6 +1130,8 @@
     renderImportantItems(); 
     renderMemoItems(); 
     renderSharedItems(); 
+    renderAchievementItems(); 
+    renderErrorItems(); 
     renderRecurringManager(); 
     saveToLocalStorage();
   }
@@ -1072,12 +1158,16 @@
     document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
     document.getElementById(tabId).classList.add('active'); btn.classList.add('active');
 
+    // 獨立頁籤不影響月份切換列
     const monthControlBar = document.getElementById('month-control-bar');
-    if (tabId === 'tab-scratchpad' || tabId === 'tab-yearly-goals' || tabId === 'tab-theme') {
+    if (tabId === 'tab-achievements' || tabId === 'tab-errors' || tabId === 'tab-scratchpad' || tabId === 'tab-yearly-goals' || tabId === 'tab-theme') {
       monthControlBar.style.display = 'none';
     } else {
       monthControlBar.style.display = 'flex';
     }
+
+    if (tabId === 'tab-achievements') renderGlobalAchievements();
+    if (tabId === 'tab-errors') renderGlobalErrors();
   }
 
   function toggleRecurringTableList() {
@@ -1111,6 +1201,7 @@
           if (!item.completed) {
             const itemSig = `${item.date}||${item.text}`;
             const stoppedAt = stoppedMemos[itemSig];
+            // 若此項目在某月已被刪除，且當月 >= 刪除月份，則不再遞延
             if (stoppedAt && currentKey >= stoppedAt) return;
 
             const isExist = state.memoItems[currentKey].some(e => e.text === item.text && e.date === item.date);
@@ -1130,6 +1221,7 @@
           if (!item.completed) {
             const itemSig = `${item.date}||${item.text}`;
             const stoppedAt = stoppedImportants[itemSig];
+            // 若此項目在某月已被刪除，且當月 >= 刪除月份，則不再遞延
             if (stoppedAt && currentKey >= stoppedAt) return;
 
             const isExist = state.importantItems[currentKey].some(e => e.text === item.text && e.date === item.date);
@@ -1487,10 +1579,12 @@
 
     const itemSig = `${target.date}||${target.text}`;
     if (!state.stoppedImportantItems) state.stoppedImportantItems = {};
+    // 記錄此項目最早是從哪個月份開始被刪除（停止遞延）
     if (!state.stoppedImportantItems[itemSig] || currentKey < state.stoppedImportantItems[itemSig]) {
       state.stoppedImportantItems[itemSig] = currentKey;
     }
 
+    // 保留過去月份 (< currentKey)，僅刪除當前與未來月份 (>= currentKey) 的這筆項目
     for (let mKey in state.importantItems) {
       if (mKey >= currentKey && Array.isArray(state.importantItems[mKey])) {
         state.importantItems[mKey] = state.importantItems[mKey].filter(
@@ -1525,10 +1619,12 @@
 
     const itemSig = `${target.date}||${target.text}`;
     if (!state.stoppedMemoItems) state.stoppedMemoItems = {};
+    // 記錄此項目最早是從哪個月份開始被刪除（停止遞延）
     if (!state.stoppedMemoItems[itemSig] || currentKey < state.stoppedMemoItems[itemSig]) {
       state.stoppedMemoItems[itemSig] = currentKey;
     }
 
+    // 保留過去月份 (< currentKey)，僅刪除當前與未來月份 (>= currentKey) 的這筆項目
     for (let mKey in state.memoItems) {
       if (mKey >= currentKey && Array.isArray(state.memoItems[mKey])) {
         state.memoItems[mKey] = state.memoItems[mKey].filter(
@@ -1556,6 +1652,153 @@
     document.getElementById('new-shared-input').value = ''; renderSharedItems(); saveToLocalStorage();
   }
   function deleteSharedItem(index) { state.sharedItems[state.calendarMonth].splice(index, 1); renderSharedItems(); saveToLocalStorage(); }
+
+  function renderAchievementItems() {
+    const container = document.getElementById('achievement-items-container'); container.innerHTML = '';
+    if (!state.achievementItems[state.calendarMonth]) state.achievementItems[state.calendarMonth] = [];
+    state.achievementItems[state.calendarMonth].forEach((item, index) => {
+      const div = document.createElement('div'); div.className = 'sidebar-list-item';
+      div.innerHTML = `<div><span class="date-tag" style="background-color: #e8f8f5; color: #117a65;">${item.date}</span><span style="margin-left: 5px; font-weight: bold; color: #117a65;">${item.text}</span></div><button class="btn btn-danger" style="padding: 2px 6px; font-size: 11px;" onclick="deleteAchievementItem(${index})">刪除</button>`;
+      container.appendChild(div);
+    });
+  }
+  function addAchievementItem(e) {
+    e.preventDefault(); if (!state.achievementItems[state.calendarMonth]) state.achievementItems[state.calendarMonth] = [];
+    state.achievementItems[state.calendarMonth].push({ date: document.getElementById('new-achievement-date').value, text: document.getElementById('new-achievement-input').value.trim() });
+    document.getElementById('new-achievement-input').value = ''; renderAchievementItems(); renderGlobalAchievements(); saveToLocalStorage();
+  }
+  function deleteAchievementItem(index) { 
+    state.achievementItems[state.calendarMonth].splice(index, 1); 
+    renderAchievementItems(); renderGlobalAchievements(); saveToLocalStorage(); 
+  }
+
+  function renderErrorItems() {
+    const container = document.getElementById('error-items-container'); container.innerHTML = '';
+    if (!state.errorItems[state.calendarMonth]) state.errorItems[state.calendarMonth] = [];
+    state.errorItems[state.calendarMonth].forEach((item, index) => {
+      const div = document.createElement('div'); div.className = 'sidebar-list-item';
+      div.innerHTML = `<div><span class="date-tag" style="background-color: #fbe9e7; color: #d84315;">${item.date}</span><span style="margin-left: 5px;">${item.text}</span></div><button class="btn btn-danger" style="padding: 2px 6px; font-size: 11px;" onclick="deleteErrorItem(${index})">刪除</button>`;
+      container.appendChild(div);
+    });
+  }
+  function addErrorItem(e) {
+    e.preventDefault(); if (!state.errorItems[state.calendarMonth]) state.errorItems[state.calendarMonth] = [];
+    state.errorItems[state.calendarMonth].push({ date: document.getElementById('new-error-date').value, text: document.getElementById('new-error-input').value.trim() });
+    document.getElementById('new-error-input').value = ''; renderErrorItems(); renderGlobalErrors(); saveToLocalStorage();
+  }
+  function deleteErrorItem(index) { 
+    state.errorItems[state.calendarMonth].splice(index, 1); 
+    renderErrorItems(); renderGlobalErrors(); saveToLocalStorage(); 
+  }
+
+  /* 🏆 全局成就與感悟 (自動跨月份匯整) */
+  function renderGlobalAchievements() {
+    const container = document.getElementById('global-achievements-list');
+    if (!container) return;
+    container.innerHTML = '';
+    
+    let allItems = [];
+    for (let mKey in state.achievementItems) {
+      (state.achievementItems[mKey] || []).forEach((item, index) => {
+        allItems.push({ monthKey: mKey, index: index, date: item.date, text: item.text });
+      });
+    }
+
+    allItems.sort((a, b) => new Date(b.date) - new Date(a.date));
+
+    if (allItems.length === 0) {
+      container.innerHTML = `<p style="color: #999; font-style: italic; text-align: center; padding: 20px;">尚無記錄，可在上方或行事曆右側欄新增。</p>`;
+      return;
+    }
+
+    allItems.forEach(item => {
+      const div = document.createElement('div');
+      div.className = 'global-list-item';
+      div.innerHTML = `
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <span style="background-color: #e8f8f5; color: #117a65; font-weight: bold; padding: 2px 8px; border-radius: 4px; font-size: 12px;">📅 ${item.date}</span>
+          <span style="font-size: 14px; font-weight: bold; color: #117a65;">${item.text}</span>
+        </div>
+        <button class="btn btn-danger" style="padding: 2px 6px; font-size: 11px;" onclick="deleteGlobalSidebarItem('achievementItems', '${item.monthKey}', ${item.index})">刪除</button>`;
+      container.appendChild(div);
+    });
+  }
+
+  function addGlobalAchievementItem(e) {
+    e.preventDefault();
+    const dateVal = document.getElementById('global-achievement-date').value;
+    const textVal = document.getElementById('global-achievement-input').value.trim();
+    if (!dateVal || !textVal) return;
+    const mKey = dateVal.substring(0, 7);
+
+    if (!state.achievementItems[mKey]) state.achievementItems[mKey] = [];
+    state.achievementItems[mKey].push({ date: dateVal, text: textVal });
+    
+    document.getElementById('global-achievement-input').value = '';
+    renderGlobalAchievements();
+    renderAchievementItems();
+    saveToLocalStorage();
+  }
+
+  /* ❌ 全局錯誤與檢討 (自動跨月份匯整) */
+  function renderGlobalErrors() {
+    const container = document.getElementById('global-errors-list');
+    if (!container) return;
+    container.innerHTML = '';
+    
+    let allItems = [];
+    for (let mKey in state.errorItems) {
+      (state.errorItems[mKey] || []).forEach((item, index) => {
+        allItems.push({ monthKey: mKey, index: index, date: item.date, text: item.text });
+      });
+    }
+
+    allItems.sort((a, b) => new Date(b.date) - new Date(a.date));
+
+    if (allItems.length === 0) {
+      container.innerHTML = `<p style="color: #999; font-style: italic; text-align: center; padding: 20px;">尚無錯誤與檢討記錄。</p>`;
+      return;
+    }
+
+    allItems.forEach(item => {
+      const div = document.createElement('div');
+      div.className = 'global-list-item';
+      div.innerHTML = `
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <span style="background-color: #fbe9e7; color: #d84315; font-weight: bold; padding: 2px 8px; border-radius: 4px; font-size: 12px;">📅 ${item.date}</span>
+          <span style="font-size: 14px; font-weight: bold; color: #c0392b;">${item.text}</span>
+        </div>
+        <button class="btn btn-danger" style="padding: 2px 6px; font-size: 11px;" onclick="deleteGlobalSidebarItem('errorItems', '${item.monthKey}', ${item.index})">刪除</button>`;
+      container.appendChild(div);
+    });
+  }
+
+  function addGlobalErrorItem(e) {
+    e.preventDefault();
+    const dateVal = document.getElementById('global-error-date').value;
+    const textVal = document.getElementById('global-error-input').value.trim();
+    if (!dateVal || !textVal) return;
+    const mKey = dateVal.substring(0, 7);
+
+    if (!state.errorItems[mKey]) state.errorItems[mKey] = [];
+    state.errorItems[mKey].push({ date: dateVal, text: textVal });
+    
+    document.getElementById('global-error-input').value = '';
+    renderGlobalErrors();
+    renderErrorItems();
+    saveToLocalStorage();
+  }
+
+  function deleteGlobalSidebarItem(listKey, mKey, index) {
+    if (state[listKey][mKey]) {
+      state[listKey][mKey].splice(index, 1);
+      if (listKey === 'achievementItems') renderGlobalAchievements();
+      if (listKey === 'errorItems') renderGlobalErrors();
+      renderAchievementItems();
+      renderErrorItems();
+      saveToLocalStorage();
+    }
+  }
 
   /* 批量處理 */
   function renderBatchPool() {
@@ -1709,4 +1952,541 @@
         e.preventDefault(); dayDiv.classList.remove('drag-over'); 
         if (draggedItem !== null && sourceDay !== null) {
           const targetDay = parseInt(dayDiv.dataset.day);
-          if
+          if (sourceDay !== targetDay) {
+            const movedObj = state.events[state.calendarMonth][sourceDay].splice(draggedItem.index, 1)[0];
+            if (state.events[state.calendarMonth][sourceDay].length === 0) delete state.events[state.calendarMonth][sourceDay];
+            if (!state.events[state.calendarMonth][targetDay]) state.events[state.calendarMonth][targetDay] = [];
+            state.events[state.calendarMonth][targetDay].push(movedObj);
+            renderCalendar(); saveToLocalStorage();
+          }
+        }
+      };
+
+      dayDiv.innerHTML += `
+        <div class="calendar-day-top">
+          <div class="day-number">${day}</div>
+          <button class="copy-day-btn" onclick="event.stopPropagation(); copySingleDayEventsToClipboard(${day})" title="複製當日日程回報格式文字">📋</button>
+        </div>`;
+      
+      if (holidayConfig[day]) {
+        const hTag = document.createElement('div');
+        hTag.className = 'holiday-tag';
+        hTag.textContent = `🏮 ${holidayConfig[day]}`;
+        dayDiv.appendChild(hTag);
+      }
+
+      const evts = state.events[state.calendarMonth][day] || [];
+      evts.forEach((evtObj, idx) => {
+        const tag = document.createElement('div'); tag.className = `event-tag ${evtObj.completed ? 'completed' : ''}`; tag.draggable = true;
+        
+        const txtSpan = document.createElement('span');
+        txtSpan.textContent = `${idx + 1}. ${evtObj.text}`;
+        tag.appendChild(txtSpan);
+
+        tag.style.backgroundColor = evtObj.color || '#e3f2fd'; tag.style.color = evtObj.fontColor || '#1e88e5';
+        if (evtObj.fontColor === '#ffffff') tag.style.borderLeft = '3px solid rgba(0,0,0,0.2)';
+        else tag.style.borderLeft = `3px solid ${evtObj.fontColor || '#1e88e5'}`;
+
+        let clickTimeout = null;
+        tag.onclick = (event) => { 
+          event.stopPropagation(); 
+          if (clickTimeout) {
+            clearTimeout(clickTimeout);
+            clickTimeout = null;
+          } else {
+            clickTimeout = setTimeout(() => {
+              toggleEventCompleted(day, idx);
+              clickTimeout = null;
+            }, 250); 
+          }
+        };
+        tag.ondblclick = (event) => { 
+          event.stopPropagation(); 
+          if (clickTimeout) {
+            clearTimeout(clickTimeout);
+            clickTimeout = null;
+          }
+          editDayEvent(day, idx); 
+        };
+        
+        tag.ondragstart = (event) => { draggedItem = { text: evtObj.text, index: idx }; sourceDay = day; event.dataTransfer.effectAllowed = "move"; };
+        tag.ondragover = (event) => { event.preventDefault(); event.stopPropagation(); if (sourceDay === day && draggedItem.index !== idx) tag.classList.add('drag-enter-active'); };
+        tag.ondragleave = () => { tag.classList.remove('drag-enter-active'); };
+        tag.ondrop = (event) => {
+          event.preventDefault(); event.stopPropagation(); tag.classList.remove('drag-enter-active');
+          if (draggedItem !== null && sourceDay === day) {
+            const targetIdx = idx; const originIdx = draggedItem.index;
+            if (originIdx !== targetIdx) {
+              const arr = state.events[state.calendarMonth][day];
+              const [movedItem] = arr.splice(originIdx, 1);
+              arr.splice(targetIdx, 0, movedItem);
+              renderCalendar(); saveToLocalStorage();
+            }
+          }
+        };
+        tag.ondragend = () => { draggedItem = null; sourceDay = null; document.querySelectorAll('.event-tag').forEach(el => el.classList.remove('drag-enter-active')); };
+        dayDiv.appendChild(tag);
+      });
+      
+      dayDiv.ondblclick = (event) => {
+        if (event.target.closest('.event-tag') || event.target.closest('.copy-day-btn')) return; 
+        const quickText = prompt(`在此日期 (${day} 號) 追加一項日程 (可直接貼上多行文字，或使用 \\n 作為換行)：`);
+        if (quickText && quickText.trim() !== '') {
+          if (!state.events[state.calendarMonth]) state.events[state.calendarMonth] = {};
+          if (!state.events[state.calendarMonth][day]) state.events[state.calendarMonth][day] = [];
+          const formattedText = quickText.replace(/\\n/g, '\n').trim();
+          state.events[state.calendarMonth][day].push({ text: formattedText, color: '#e3f2fd', fontColor: '#1e88e5', completed: false });
+          renderCalendar(); saveToLocalStorage();
+        }
+      };
+      grid.appendChild(dayDiv);
+    }
+  }
+
+  /* 範本與自動排程區 */
+  function updateTemplateCondition(index, field, value) {
+    if (field === 'condition') {
+      if (recurringEventsTemplate[index].workday !== '') recurringEventsTemplate[index].workday = value.trim();
+      else if (recurringEventsTemplate[index].week !== '') recurringEventsTemplate[index].week = value.trim();
+      else recurringEventsTemplate[index].day = value.trim();
+    } else if (field === 'text') { recurringEventsTemplate[index].text = value.trim(); }
+    saveToLocalStorage();
+  }
+
+  function renderRecurringManager() {
+    const tbody = document.getElementById('recurring-tbody'); tbody.innerHTML = '';
+    recurringEventsTemplate.forEach((item, index) => {
+      let isWorkday = item.workday && item.workday !== ''; let isWeek = item.week && item.week !== ''; let isDaily = !!item.daily;
+      let conditionVal = ''; let labelPrefix = ''; let inputFieldHtml = '';
+      
+      if (isDaily) { labelPrefix = "🔁 每日固定: "; inputFieldHtml = `<span style="font-weight:bold; color:#2ecc71;">每一天</span>`; }
+      else if (isWorkday) { conditionVal = item.workday; labelPrefix = "💼 工作天: "; inputFieldHtml = `<input type="text" class="table-text-input" value="${conditionVal}" onchange="updateTemplateCondition(${index}, 'condition', this.value)" style="width:70px; font-weight:bold;">`; }
+      else if (isWeek) { conditionVal = item.week; labelPrefix = "🔁 每周固定: "; inputFieldHtml = `<input type="text" class="table-text-input" value="${conditionVal}" onchange="updateTemplateCondition(${index}, 'condition', this.value)" style="width:70px; font-weight:bold;">`; }
+      else { conditionVal = item.day || ''; labelPrefix = "📅 日期: "; inputFieldHtml = `<input type="text" class="table-text-input" value="${conditionVal}" onchange="updateTemplateCondition(${index}, 'condition', this.value)" style="width:70px; font-weight:bold;">`; }
+      
+      tbody.innerHTML += `<tr><td><span style="font-size:12px; color:#666;">${labelPrefix}</span>${inputFieldHtml}</td><td><input type="text" class="table-text-input" value="${item.text}" onchange="updateTemplateCondition(${index}, 'text', this.value)"></td><td><button class="btn btn-danger" style="padding: 3px 8px; font-size: 12px;" onclick="removeRecurringTemplate(${index})">刪除</button></td></tr>`;
+    });
+  }
+  
+  function addRecurringTemplate(e) {
+    e.preventDefault(); 
+    let dayVal = document.getElementById('new-rec-day').value.trim(); let workdayVal = document.getElementById('new-rec-workday').value.trim(); let weekVal = document.getElementById('new-rec-week').value.trim(); let dailyVal = document.getElementById('new-rec-daily').checked; let textVal = document.getElementById('new-rec-text').value.trim();
+    recurringEventsTemplate.push({ day: dayVal, workday: workdayVal, week: weekVal, daily: dailyVal, text: textVal });
+    document.getElementById('new-rec-day').value = ''; document.getElementById('new-rec-workday').value = ''; document.getElementById('new-rec-week').value = ''; document.getElementById('new-rec-daily').checked = false; document.getElementById('new-rec-text').value = '';
+    renderRecurringManager(); saveToLocalStorage();
+  }
+  function removeRecurringTemplate(index) { recurringEventsTemplate.splice(index, 1); renderRecurringManager(); saveToLocalStorage(); }
+  
+  function applyRecurringEvents() {
+    const [year, month] = state.calendarMonth.split('-').map(Number); const lastDay = getDaysInMonth(year, month);
+    if (!state.events[state.calendarMonth]) state.events[state.calendarMonth] = {};
+    const monthKey = `${year}-${month.toString().padStart(2, '0')}`; 
+    const holidayConfig = TAIWAN_HOLIDAYS[monthKey] || {}; 
+
+    function isHoliday(dayNum) {
+      const dateObj = new Date(year, month - 1, dayNum); const dayOfWeek = dateObj.getDay();
+      return (dayOfWeek === 0 || dayOfWeek === 6 || !!holidayConfig[dayNum]);
+    }
+    function getClosestWorkday(targetDay) {
+      let cursor = targetDay; while (cursor >= 1) { if (!isHoliday(cursor)) return cursor; cursor--; } return null;
+    }
+
+    recurringEventsTemplate.forEach(item => {
+      const multiTexts = item.text.split(/[,，]/).map(t => t.trim()).filter(t => t !== '');
+      let rawDaysArray = [];
+      if (item.daily) { for (let d = 1; d <= lastDay; d++) { if (!isHoliday(d)) rawDaysArray.push(d); } }
+      else if (item.workday) {
+        const workdays = item.workday.split(/[,，]/).map(w => w.trim()).filter(w => w !== '');
+        workdays.forEach(w => { let dNum = getActualDayFromWorkday(year, month, w); if (dNum) rawDaysArray.push(dNum); });
+      } else if (item.week) {
+        const targetWeeks = item.week.split(/[,，]/).map(wk => { let num = Number(wk.trim()); return num === 7 ? 0 : num; });
+        for (let d = 1; d <= lastDay; d++) {
+          let dayOfWeek = new Date(year, month - 1, d).getDay();
+          if (targetWeeks.includes(dayOfWeek)) { const actualWorkday = getClosestWorkday(d); if (actualWorkday) rawDaysArray.push(actualWorkday); }
+        }
+      } else if (item.day) {
+        const days = item.day.split(/[,，]/).map(d => d.trim().toLowerCase()).filter(d => d !== '');
+        days.forEach(d => { let dNum = (d === 'last') ? lastDay : Number(d); if (dNum && dNum <= lastDay) { const actualWorkday = getClosestWorkday(dNum); if (actualWorkday) rawDaysArray.push(actualWorkday); } });
+      }
+      
+      const finalDaysArray = [...new Set(rawDaysArray)];
+      finalDaysArray.forEach(td => {
+        if (!state.events[state.calendarMonth][td]) state.events[state.calendarMonth][td] = [];
+        multiTexts.forEach(txt => {
+          let isExist = state.events[state.calendarMonth][td].some(e => e.text === txt);
+          if (!isExist) state.events[state.calendarMonth][td].push({ text: txt, color: '#e3f2fd', fontColor: '#1e88e5', completed: false });
+        });
+      });
+    });
+    renderCalendar(); saveToLocalStorage(); alert('⚡ 智慧日程已完成追加！(已自動過濾週末放假日，遇假期項目已順延提前至最近工作天)');
+  }
+
+  function saveHeaderData() {
+    headerData.title = document.getElementById('editable-title').innerText.trim();
+    saveToLocalStorage();
+  }
+
+  /* 📌 隨手便條紙看板系統：完全還原原始程式碼 JS 互動與佈局邏輯 */
+  let isDraggingCard = false;
+  let activeCard = null;
+  let offsetX = 0;
+  let offsetY = 0;
+
+  function getContrastColor(hexColor) {
+    if (!hexColor || !hexColor.startsWith('#')) return '#5d4037';
+    const r = parseInt(hexColor.slice(1, 3), 16);
+    const g = parseInt(hexColor.slice(3, 5), 16);
+    const b = parseInt(hexColor.slice(5, 7), 16);
+    const yiq = ((r * 299) + (g * 587) + (b * 114)) / 1000;
+    return (yiq >= 128) ? '#3e2723' : '#ffffff'; 
+  }
+
+  function renderScratchpadCards() {
+    const board = document.getElementById('scratchpad-board');
+    board.innerHTML = '';
+    
+    scratchpadCards.forEach((card, idx) => {
+      const cardEl = document.createElement('div');
+      cardEl.className = 'memo-card';
+      cardEl.id = card.id;
+      
+      cardEl.style.left = card.x + 'px';
+      cardEl.style.top = card.y + 'px';
+      cardEl.style.width = card.w + 'px';
+      cardEl.style.height = card.h + 'px';
+      
+      const bgColor = card.bgColor || '#fffef2';
+      const textColor = getContrastColor(bgColor);
+      cardEl.style.backgroundColor = bgColor;
+      cardEl.style.color = textColor;
+
+      cardEl.innerHTML = `
+        <div class="memo-card-header" onmousedown="startCardDrag(event, '${card.id}')">
+          <input type="text" class="memo-card-title-input" value="${card.title}" onchange="updateMemoCardTitle(${idx}, this.value)" placeholder="小標題...">
+          <div class="memo-header-controls">
+            <div class="memo-color-wrapper" title="自由點選卡片顏色">
+              🎨
+              <input type="color" class="memo-color-input" value="${bgColor}" onchange="updateCardCustomColor(${idx}, this.value)">
+            </div>
+            <button class="memo-card-delete-btn" onclick="deleteMemoCard(${idx})" title="刪除便貼紙">✖</button>
+          </div>
+        </div>
+        <textarea class="memo-card-content" oninput="updateMemoCardContent(${idx}, this.value)" placeholder="輸入備忘...">${card.content}</textarea>
+      `;
+      
+      cardEl.addEventListener('mouseup', () => {
+        const boardRect = board.getBoundingClientRect();
+        let computedW = cardEl.offsetWidth;
+        let computedH = cardEl.offsetHeight;
+
+        const maxW = boardRect.width - card.x;
+        if (computedW > maxW) {
+          computedW = maxW;
+          cardEl.style.width = computedW + 'px';
+        }
+        const maxH = boardRect.height - card.y;
+        if (computedH > maxH) {
+          computedH = maxH;
+          cardEl.style.height = computedH + 'px';
+        }
+
+        scratchpadCards[idx].w = computedW;
+        scratchpadCards[idx].h = computedH;
+        saveToLocalStorage();
+      });
+      
+      board.appendChild(cardEl);
+    });
+  }
+
+  function updateCardCustomColor(idx, hexColor) {
+    scratchpadCards[idx].bgColor = hexColor;
+    scratchpadCards[idx].textColor = getContrastColor(hexColor);
+    renderScratchpadCards(); 
+    saveToLocalStorage();
+  }
+
+  function startCardDrag(e, cardId) {
+    if (e.target.classList.contains('memo-card-delete-btn') || e.target.classList.contains('memo-card-title-input') || e.target.classList.contains('memo-color-input')) return;
+    
+    e.preventDefault();
+    isDraggingCard = true;
+    activeCard = document.getElementById(cardId);
+    
+    const rect = activeCard.getBoundingClientRect();
+    
+    offsetX = e.clientX - rect.left;
+    offsetY = e.clientY - rect.top;
+
+    document.querySelectorAll('.memo-card').forEach(el => el.style.zIndex = '10');
+    activeCard.style.zIndex = '100';
+
+    document.addEventListener('mousemove', dragCard);
+    document.addEventListener('mouseup', stopCardDrag);
+  }
+
+  function dragCard(e) {
+    if (!isDraggingCard || !activeCard) return;
+    
+    const board = document.getElementById('scratchpad-board');
+    const boardRect = board.getBoundingClientRect();
+    
+    let x = e.clientX - boardRect.left - offsetX;
+    let y = e.clientY - boardRect.top - offsetY;
+    
+    const maxLeft = boardRect.width - activeCard.offsetWidth;
+    const maxTop = boardRect.height - activeCard.offsetHeight;
+    
+    x = Math.max(0, Math.min(x, maxLeft));
+    y = Math.max(0, Math.min(y, maxTop));
+    
+    activeCard.style.left = x + 'px';
+    activeCard.style.top = y + 'px';
+
+    const cardIdx = scratchpadCards.findIndex(c => c.id === activeCard.id);
+    if (cardIdx !== -1) {
+      scratchpadCards[cardIdx].x = x;
+      scratchpadCards[cardIdx].y = y;
+    }
+  }
+
+  function stopCardDrag() {
+    isDraggingCard = false;
+    activeCard = null;
+    document.removeEventListener('mousemove', dragCard);
+    document.removeEventListener('mouseup', stopCardDrag);
+    saveToLocalStorage();
+  }
+
+  function addNewMemoCard() {
+    const newId = 'memo-' + Date.now();
+    const randX = Math.floor(Math.random() * 150) + 100;
+    const randY = Math.floor(Math.random() * 100) + 100;
+    
+    scratchpadCards.push({ id: newId, title: '隨手備忘', content: '', x: randX, y: randY, w: 260, h: 180, bgColor: '#fffef2', textColor: '#5d4037' });
+    renderScratchpadCards();
+    saveToLocalStorage();
+  }
+
+  function deleteMemoCard(idx) {
+    if (confirm('確定要刪除這張隨手便條紙嗎？')) {
+      scratchpadCards.splice(idx, 1);
+      renderScratchpadCards();
+      saveToLocalStorage();
+    }
+  }
+
+  function updateMemoCardTitle(idx, val) {
+    scratchpadCards[idx].title = val.trim() || '未命名便條';
+    saveToLocalStorage();
+  }
+
+  function updateMemoCardContent(idx, val) {
+    scratchpadCards[idx].content = val;
+    saveToLocalStorage();
+  }
+
+  /* 📄 一鍵轉出未完成工作項目 (.txt) 與 SOP 功能 */
+  function exportIncompleteTasksTXT() {
+    const currentMonth = state.checklistMonth;
+    const monthData = state.checklistData[currentMonth] || {};
+    
+    let txtContent = `========================================\n`;
+    txtContent += `📋 未完成工作項目清單 (${currentMonth})\n`;
+    txtContent += `匯出時間：${new Date().toLocaleString('zh-TW')}\n`;
+    txtContent += `========================================\n\n`;
+
+    let totalIncomplete = 0;
+
+    subTabs.forEach(tabName => {
+      const items = monthData[tabName] || [];
+      const incompleteItems = items.filter(item => !item.completed);
+
+      if (incompleteItems.length > 0) {
+        txtContent += `【 📁 頁籤：${tabName} 】\n`;
+        txtContent += `----------------------------------------\n`;
+
+        categories.forEach(cat => {
+          const catItems = incompleteItems.filter(item => item.category === cat);
+          if (catItems.length > 0) {
+            txtContent += `  🏷️ 分類：${cat}\n`;
+            catItems.forEach((item, idx) => {
+              totalIncomplete++;
+              txtContent += `    ${idx + 1}. [待辦] ${item.text}`;
+              if (item.detail) txtContent += `  (細項: ${item.detail})`;
+              if (item.note) txtContent += `  [備註: ${item.note}]`;
+              txtContent += `\n`;
+              
+              if (item.notice) {
+                const formattedNotice = item.notice.split('\n').map(line => `        ⚠️ 注意: ${line}`).join('\n');
+                txtContent += `${formattedNotice}\n`;
+              }
+            });
+            txtContent += `\n`;
+          }
+        });
+        txtContent += `\n`;
+      }
+    });
+
+    if (totalIncomplete === 0) {
+      alert(`🎉 太棒了！${currentMonth} 月份沒有任何未完成的工作項目！`);
+      return;
+    }
+
+    txtContent += `========================================\n`;
+    txtContent += `總計未完成項目：${totalIncomplete} 項\n`;
+    txtContent += `========================================\n`;
+
+    const blob = new Blob([txtContent], { type: "text/plain;charset=utf-8" });
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = `未完成工作項目清單_${currentMonth}.txt`;
+    link.click();
+  }
+
+  function exportFullChecklistSOPTemplate() {
+    const currentMonthChecklist = state.checklistData[state.checklistMonth] || {};
+    
+    const cleanedChecklistData = {};
+    for (let tabName in currentMonthChecklist) {
+      if (Array.isArray(currentMonthChecklist[tabName])) {
+        cleanedChecklistData[tabName] = currentMonthChecklist[tabName].map(item => ({
+          text: item.text,
+          category: item.category,
+          detail: item.detail || '',
+          notice: item.notice || '',
+          note: item.note || ''
+        }));
+      }
+    }
+
+    const sopPackage = {
+      templateVersion: "2026.07.FullSOP",
+      categories: categories, 
+      subTabs: subTabs,        
+      checklistData: cleanedChecklistData 
+    };
+    
+    const blob = new Blob([JSON.stringify(sopPackage, null, 2)], { type: "application/json;charset=utf-8" });
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = `完整職務交接_Checklist_SOP範本.json`;
+    link.click();
+  }
+
+  function importFullChecklistSOPTemplate(input) {
+    const file = input.files[0]; if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      try {
+        const sopPackage = JSON.parse(e.target.result);
+        
+        if (!sopPackage || !sopPackage.categories || !sopPackage.subTabs || !sopPackage.checklistData) {
+          alert("❌ 導入失敗！檔案內容結構不符，請上傳正確的「完整 Checklist SOP 範本檔 (.json)」。");
+          return;
+        }
+
+        if (Array.isArray(sopPackage.categories)) {
+          sopPackage.categories.forEach(cat => {
+            const trimmedCat = cat.trim();
+            if (trimmedCat && !categories.includes(trimmedCat)) {
+              categories.push(trimmedCat);
+            }
+          });
+        }
+
+        if (Array.isArray(sopPackage.subTabs)) {
+          sopPackage.subTabs.forEach(tab => {
+            const trimmedTab = tab.trim();
+            if (trimmedTab && !subTabs.includes(trimmedTab)) {
+              subTabs.push(trimmedTab);
+            }
+          });
+        }
+        
+        if (!state.checklistData[state.checklistMonth]) state.checklistData[state.checklistMonth] = {};
+        const currentMonthChecklist = state.checklistData[state.checklistMonth];
+        
+        let appendedItemsCount = 0;
+        let skippedItemsCount = 0;
+
+        for (let tabName in sopPackage.checklistData) {
+          if (!currentMonthChecklist[tabName]) {
+            currentMonthChecklist[tabName] = [];
+          }
+          
+          if (Array.isArray(sopPackage.checklistData[tabName])) {
+            sopPackage.checklistData[tabName].forEach(newItem => {
+              if (newItem.text) {
+                const trimmedText = newItem.text.trim();
+                const isDuplicate = currentMonthChecklist[tabName].some(existingItem => existingItem.text.trim() === trimmedText);
+                
+                if (!isDuplicate) {
+                  const finalCategory = categories.includes(newItem.category) ? newItem.category : categories[0];
+                  
+                  currentMonthChecklist[tabName].push({
+                    text: trimmedText,
+                    category: finalCategory,
+                    completed: false,
+                    detail: newItem.detail || '',
+                    notice: newItem.notice || '',
+                    note: newItem.note || ''
+                  });
+                  appendedItemsCount++;
+                } else {
+                  skippedItemsCount++;
+                }
+              }
+            });
+          }
+        }
+
+        renderCategoriesManager();
+        renderSubTabs();
+        renderChecklist();
+        renderYearlyProgressTracker();
+        saveToLocalStorage();
+        
+        let alertMsg = `🎉 SOP 標準項目追加部署完成！\n\n`;
+        alertMsg += `🚀 成功新導入任務：${appendedItemsCount} 項 (已排在您原本的工作後方)\n`;
+        if (skippedItemsCount > 0) {
+          alertMsg += `♻️ 自動過濾重複任務：${skippedItemsCount} 項 (避免重複建立)\n`;
+        }
+        alertMsg += `\n🔒 提示：您本月原本建立的所有自訂項目與勾選狀態已全數安全保留，絕無覆蓋！`;
+        alert(alertMsg);
+
+      } catch (err) { alert("❌ 解析檔案失敗，請檢查範本檔案是否損毀！"); }
+    };
+    reader.readAsText(file);
+    input.value = "";
+  }
+
+  function getDaysInMonth(year, month) { return new Date(year, month, 0).getDate(); }
+  function getFirstDayOfWeek(year, month) { return new Date(year, month - 1, 1).getDay(); }
+
+  window.onload = async function() {
+    await initIndexedDB();         // 1. 初始化防清理 DB 數據庫
+    requestPersistentStorage();      // 2. 申請瀏覽器持久儲存權限
+    await loadFromLocalStorage();    // 3. 載入本地儲存資料
+    generateMonthOptions();         // 4. 建立兩組選單
+    renderCategoriesManager();       // 5. 渲染分類
+    switchChecklistMonth();         // 6. 載入 Checklist
+    switchCalendarMonth();          // 7. 載入行事曆與面板
+    renderScratchpadCards();        // 8. 載入隨手貼
+    renderYearlyGoals();            // 9. 載入年度目標
+    renderGlobalAchievements();     // 10. 載入全局成就
+    renderGlobalErrors();           // 11. 載入全局檢討
+    
+    fetchLatestTaiwanHolidays();     // 12. 同步節假日
+    
+    // 初始化全域新增日期的預設值為當日
+    const todayStr = `${REAL_CURRENT_YEAR}-${REAL_CURRENT_MONTH.toString().padStart(2, '0')}-${SYSTEM_DATE.getDate().toString().padStart(2, '0')}`;
+    const gAchDate = document.getElementById('global-achievement-date');
+    const gErrDate = document.getElementById('global-error-date');
+    if (gAchDate) gAchDate.value = todayStr;
+    if (gErrDate) gErrDate.value = todayStr;
+  };
+</script>
+</body>
+</html>
