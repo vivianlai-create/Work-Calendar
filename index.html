@@ -766,8 +766,6 @@
     events: {}, 
     importantItems: {},
     memoItems: {},
-    stoppedImportantItems: {}, // 新增：記錄從哪個月份開始不再遞延的重要事項
-    stoppedMemoItems: {},      // 新增：記錄從哪個月份開始不再遞延的備忘錄
     sharedItems: {},
     achievementItems: {}, 
     errorItems: {},
@@ -913,8 +911,6 @@
         if (!state.events) state.events = {};
         if (!state.importantItems) state.importantItems = {};
         if (!state.memoItems) state.memoItems = {};
-        if (!state.stoppedImportantItems) state.stoppedImportantItems = {};
-        if (!state.stoppedMemoItems) state.stoppedMemoItems = {};
         if (!state.sharedItems) state.sharedItems = {};
         if (!state.achievementItems) state.achievementItems = {}; 
         if (!state.errorItems) state.errorItems = {}; 
@@ -988,8 +984,6 @@
         recurringEventsTemplate = (await getFromIndexedDB('dashboard_recurring')) || recurringEventsTemplate;
         scratchpadCards = (await getFromIndexedDB('dashboard_scratchpad_cards')) || scratchpadCards;
         headerData = (await getFromIndexedDB('dashboard_header_data')) || headerData;
-        if (!state.stoppedImportantItems) state.stoppedImportantItems = {};
-        if (!state.stoppedMemoItems) state.stoppedMemoItems = {};
         saveToLocalStorage();
       }
     } else {
@@ -1017,8 +1011,6 @@
         if (!state.events) state.events = {};
         if (!state.importantItems) state.importantItems = {};
         if (!state.memoItems) state.memoItems = {};
-        if (!state.stoppedImportantItems) state.stoppedImportantItems = {};
-        if (!state.stoppedMemoItems) state.stoppedMemoItems = {};
         if (!state.sharedItems) state.sharedItems = {};
         if (!state.achievementItems) state.achievementItems = {}; 
         if (!state.errorItems) state.errorItems = {}; 
@@ -1192,18 +1184,10 @@
     if (!state.memoItems[currentKey]) state.memoItems[currentKey] = [];
     if (!state.importantItems[currentKey]) state.importantItems[currentKey] = [];
 
-    const stoppedMemos = state.stoppedMemoItems || {};
-    const stoppedImportants = state.stoppedImportantItems || {};
-
     pastMonths.forEach(mKey => {
       if (state.memoItems[mKey] && state.memoItems[mKey].length > 0) {
         state.memoItems[mKey].forEach(item => {
           if (!item.completed) {
-            const itemSig = `${item.date}||${item.text}`;
-            const stoppedAt = stoppedMemos[itemSig];
-            // 若此項目在某月已被刪除，且當月 >= 刪除月份，則不再遞延
-            if (stoppedAt && currentKey >= stoppedAt) return;
-
             const isExist = state.memoItems[currentKey].some(e => e.text === item.text && e.date === item.date);
             if (!isExist) {
               state.memoItems[currentKey].push({
@@ -1219,11 +1203,6 @@
       if (state.importantItems[mKey] && state.importantItems[mKey].length > 0) {
         state.importantItems[mKey].forEach(item => {
           if (!item.completed) {
-            const itemSig = `${item.date}||${item.text}`;
-            const stoppedAt = stoppedImportants[itemSig];
-            // 若此項目在某月已被刪除，且當月 >= 刪除月份，則不再遞延
-            if (stoppedAt && currentKey >= stoppedAt) return;
-
             const isExist = state.importantItems[currentKey].some(e => e.text === item.text && e.date === item.date);
             if (!isExist) {
               state.importantItems[currentKey].push({
@@ -1572,30 +1551,7 @@
     document.getElementById('new-important-input').value = ''; renderImportantItems(); saveToLocalStorage();
   }
   function toggleImportantItem(index) { state.importantItems[state.calendarMonth][index].completed = !state.importantItems[state.calendarMonth][index].completed; renderImportantItems(); saveToLocalStorage(); }
-  function deleteImportantItem(index) {
-    const currentKey = state.calendarMonth;
-    const target = state.importantItems[currentKey][index];
-    if (!target) return;
-
-    const itemSig = `${target.date}||${target.text}`;
-    if (!state.stoppedImportantItems) state.stoppedImportantItems = {};
-    // 記錄此項目最早是從哪個月份開始被刪除（停止遞延）
-    if (!state.stoppedImportantItems[itemSig] || currentKey < state.stoppedImportantItems[itemSig]) {
-      state.stoppedImportantItems[itemSig] = currentKey;
-    }
-
-    // 保留過去月份 (< currentKey)，僅刪除當前與未來月份 (>= currentKey) 的這筆項目
-    for (let mKey in state.importantItems) {
-      if (mKey >= currentKey && Array.isArray(state.importantItems[mKey])) {
-        state.importantItems[mKey] = state.importantItems[mKey].filter(
-          item => !(item.date === target.date && item.text === target.text)
-        );
-      }
-    }
-
-    renderImportantItems();
-    saveToLocalStorage();
-  }
+  function deleteImportantItem(index) { state.importantItems[state.calendarMonth].splice(index, 1); renderImportantItems(); saveToLocalStorage(); }
 
   function renderMemoItems() {
     const container = document.getElementById('memo-items-container'); container.innerHTML = '';
@@ -1612,30 +1568,7 @@
     document.getElementById('new-memo-input').value = ''; renderMemoItems(); saveToLocalStorage();
   }
   function toggleMemoItem(index) { state.memoItems[state.calendarMonth][index].completed = !state.memoItems[state.calendarMonth][index].completed; renderMemoItems(); saveToLocalStorage(); }
-  function deleteMemoItem(index) {
-    const currentKey = state.calendarMonth;
-    const target = state.memoItems[currentKey][index];
-    if (!target) return;
-
-    const itemSig = `${target.date}||${target.text}`;
-    if (!state.stoppedMemoItems) state.stoppedMemoItems = {};
-    // 記錄此項目最早是從哪個月份開始被刪除（停止遞延）
-    if (!state.stoppedMemoItems[itemSig] || currentKey < state.stoppedMemoItems[itemSig]) {
-      state.stoppedMemoItems[itemSig] = currentKey;
-    }
-
-    // 保留過去月份 (< currentKey)，僅刪除當前與未來月份 (>= currentKey) 的這筆項目
-    for (let mKey in state.memoItems) {
-      if (mKey >= currentKey && Array.isArray(state.memoItems[mKey])) {
-        state.memoItems[mKey] = state.memoItems[mKey].filter(
-          item => !(item.date === target.date && item.text === target.text)
-        );
-      }
-    }
-
-    renderMemoItems();
-    saveToLocalStorage();
-  }
+  function deleteMemoItem(index) { state.memoItems[state.calendarMonth].splice(index, 1); renderMemoItems(); saveToLocalStorage(); }
 
   function renderSharedItems() {
     const container = document.getElementById('shared-items-container'); container.innerHTML = '';
